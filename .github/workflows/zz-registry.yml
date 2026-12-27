@@ -1,0 +1,30 @@
+name: zz-registry
+on:
+  push:
+    branches: [ci-registry]
+jobs:
+  suite:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.15"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg build-essential
+      - run: uv sync --locked --python ${{ matrix.python }}
+      - run: uv run --python ${{ matrix.python }} pytest -q tests/test_lerobot_converter.py -k "task"
+      - run: uv run --python ${{ matrix.python }} pytest -q -n 4
+  trace:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: astral-sh/setup-uv@v6
+      - run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg build-essential
+      - run: cp .github/realdata/trace.py /tmp/trace.py
+      - run: uv sync --locked && uv run python /tmp/trace.py /tmp/branch 10
+      - run: git checkout -q ce23ca7 -- src && uv sync --locked && uv run python /tmp/trace.py /tmp/main 10
