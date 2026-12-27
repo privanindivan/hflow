@@ -1,0 +1,19 @@
+name: realdata2
+on:
+  push:
+    branches: [realdata2]
+jobs:
+  run:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg build-essential
+      - run: uv sync --locked
+      - run: python3 .github/realdata/run2.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: realdata2-logs
+          path: out/
