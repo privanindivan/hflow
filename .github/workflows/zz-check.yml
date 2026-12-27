@@ -1,0 +1,30 @@
+name: zz-check
+on:
+  push:
+    branches: [ci-tasks-check]
+jobs:
+  suite:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.15"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg build-essential
+      - run: uv sync --locked --python ${{ matrix.python }}
+      - run: uv run --python ${{ matrix.python }} pytest -q -n 4 tests/test_lerobot_converter.py tests/test_lerobot_export.py tests/test_lerobot_loader.py tests/test_lerobot_metadata_refusals.py tests/test_lerobot_workflow.py
+      - run: uv run --python ${{ matrix.python }} pytest -q -n 4
+  libero:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg build-essential
+      - run: uv sync --locked
+      - run: uv run hflow import lerobot --repo lerobot/libero --revision main --camera observation.images.image --episode-index 0 --episode-index 1 --output-dir data/libero
+      - run: uv run hflow doctor data/libero/landing/*.mcap
+      - run: uv run python -c "import glob; from hflow.episode import Episode; [print(p, repr(Episode(p).metadata_records['episode/v1']['task'])) for p in sorted(glob.glob('data/libero/landing/*.mcap'))]"
